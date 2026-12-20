@@ -144,7 +144,7 @@ table.t tr.click:hover td{background:#fafbfc}
 .hint{font-size:13px;color:var(--mut);line-height:1.5}
 .sect-title{font-weight:800;font-size:15px;margin:4px 0 12px;display:flex;align-items:center;gap:8px}
 .grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
-.preview-wrap{background:#e5e7eb;border-radius:12px;padding:16px;overflow:auto;max-height:70vh}
+.preview-wrap{background:#e5e7eb;border-radius:12px;padding:16px;overflow-x:auto}
 
 /* ---------- Mobile ---------- */
 @media (max-width:900px){
@@ -279,4 +279,29 @@ main{min-width:0}
 @media (max-width:900px){
   .preview-wrap{padding:8px;max-height:none}
   .modal-f .btn{flex:1 1 auto}
+}
+.vmoney{font-size:24px}
+.modal .card{overflow-x:auto}
+@media (max-width:900px){
+  .in,select.in,textarea.in{font-size:16px}
+  .stat{padding:14px}
+  .stat .k{font-size:12px;padding-right:34px;line-height:1.3}
+  .stat .v{font-size:24px}
+  .stat .vmoney{font-size:18px;white-space:nowrap}
+  .stat .ic{width:30px;height:30px;right:10px;top:10px;border-radius:9px;font-size:14px}
+  table.t td,table.t th{padding:11px 10px}
+  /* ítems del presupuesto: cada ítem como tarjeta */
+  .items thead{display:none}
+  .items,.items tbody{display:block;width:100%}
+  .items tr{display:grid;grid-template-columns:1fr 1fr 70px 30px;grid-template-areas:"tp tp cant x" "desc desc desc desc" "cod cod pre pre";gap:8px;padding:10px;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;background:#fafbfc}
+  .items td{padding:0;width:auto!important}
+  .items td[data-l]:before{content:attr(data-l);display:block;font-size:11px;font-weight:700;color:var(--mut);margin-bottom:3px}
+  .items td.tp{grid-area:tp}.items td.ic{grid-area:cant}.items td.icod{grid-area:cod}.items td.idesc{grid-area:desc}.items td.ipre{grid-area:pre}.items td.ix{grid-area:x;align-self:center;text-align:center}
+}
+.show-m{display:none}
+@media (max-width:900px){ .show-m{display:block} #list{overflow-x:auto} }
+@media (max-width:420px){ #list table.t td,#list table.t th{padding:10px 6px} #list .name{font-size:14px} }
+@media (max-width:900px){
+  .items tr{grid-template-columns:1fr 1fr 58px 24px;gap:6px}
+  .items select.in{padding:9px 4px 9px 8px}
 }

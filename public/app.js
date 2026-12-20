@@ -110,7 +110,11 @@
     bg.className = "modal-bg";
     bg.innerHTML = `<div class="modal ${wide ? "wide" : ""}"><div class="modal-h"><h3>${title}</h3><button class="btn ghost sm" data-close>✕</button></div><div class="modal-b">${body}</div>${foot ? `<div class="modal-f">${foot}</div>` : ""}</div>`;
     const close = () => bg.remove();
-    bg.addEventListener("mousedown", (e) => { if (e.target === bg) close(); });
+    // Se cierra sólo con un clic completo en el fondo oscuro (no al usar la barra de desplazamiento ni al soltar un arrastre)
+    let downOnBg = false;
+    const onBg = (e) => e.target === bg && e.clientX < bg.clientWidth - (bg.offsetWidth - bg.clientWidth > 0 ? 0 : 18); // la barra (también la "flotante") no cuenta como fondo
+    bg.addEventListener("mousedown", (e) => { downOnBg = onBg(e); });
+    bg.addEventListener("mouseup", (e) => { if (downOnBg && onBg(e)) close(); downOnBg = false; });
     bg.addEventListener("click", (e) => { if (e.target.closest("[data-close]")) close(); });
     document.body.appendChild(bg);
     onMount && onMount(bg, close);
@@ -309,7 +313,7 @@
         <div class="card stat blu click" data-go="taller"><div class="ic">${I.board}</div><div class="k">En el taller</div><div class="v">${activos.length}</div></div>
         <div class="card stat grn click" data-go="taller"><div class="ic">✅</div><div class="k">Listos para retirar</div><div class="v">${listos.length}</div></div>
         <div class="card stat amb click" data-go="taller"><div class="ic">📝</div><div class="k">Presupuestos sin aprobar</div><div class="v">${pres.length}</div></div>
-        <div class="card stat red click" id="cobrar"><div class="ic">💰</div><div class="k">Saldo por cobrar</div><div class="v" style="font-size:24px">${money(aCobrar)}</div></div>
+        <div class="card stat red click" id="cobrar"><div class="ic">💰</div><div class="k">Saldo por cobrar</div><div class="v vmoney">${money(aCobrar)}</div></div>
       </div>
       <div class="grid2">
         <div style="display:grid;gap:18px;align-content:start">
@@ -378,10 +382,10 @@
         .filter(({ o }) => S.filtro === "todas" || (S.filtro === "saldo" && o.saldo > 0 && !["Presupuesto", "Rechazado"].includes(o.estado)) || (S.filtro === "entregado" && o.estado === "Entregado") || (S.filtro === "presupuesto" && o.estado === "Presupuesto"))
         .filter(({ o, c, v }) => !q || [fullName(c), v.patente, v.modelo, o.numero, o.falla].join(" ").toLowerCase().includes(q))
         .sort((a, b) => byDate(a.o, b.o));
-      $("#list", el).innerHTML = rows.length ? `<table class="t"><thead><tr><th>N°</th><th>Vehículo</th><th class="hide-m">Cliente</th><th class="hide-m">Ingreso</th><th>Estado</th><th style="text-align:right">Total</th></tr></thead><tbody>
+      $("#list", el).innerHTML = rows.length ? `<table class="t"><thead><tr><th>N°</th><th>Vehículo</th><th class="hide-m">Cliente</th><th class="hide-m">Ingreso</th><th class="hide-m">Estado</th><th style="text-align:right">Total</th></tr></thead><tbody>
         ${rows.map(({ o, c, v }) => `<tr class="click" data-o="${o.id}"><td class="mono">${String(o.numero).padStart(5, "0")}</td>
-          <td><div class="name">${vIcon(v)} ${esc(v.modelo || "")}</div>${plate(v)}</td><td class="hide-m">${esc(fullName(c))}</td><td class="hide-m">${fdate(o.fechaIngreso)}</td>
-          <td>${estBadge(o.estado)}</td><td style="text-align:right"><b>${money(o.total)}</b>${o.saldo > 0 && o.estado !== "Presupuesto" ? `<div class="saldo" style="font-size:12px">Debe ${money(o.saldo)}</div>` : ""}</td></tr>`).join("")}
+          <td><div class="name">${vIcon(v)} ${esc(v.modelo || "")}</div>${plate(v)}<div class="show-m" style="margin-top:5px">${estBadge(o.estado)}</div></td><td class="hide-m">${esc(fullName(c))}</td><td class="hide-m">${fdate(o.fechaIngreso)}</td>
+          <td class="hide-m">${estBadge(o.estado)}</td><td style="text-align:right;white-space:nowrap"><b>${money(o.total)}</b>${o.saldo > 0 && o.estado !== "Presupuesto" ? `<div class="saldo" style="font-size:12px">Debe ${money(o.saldo)}</div>` : ""}</td></tr>`).join("")}
         </tbody></table>` : `<div class="empty"><div class="big">🧾</div>Sin resultados</div>`;
       $$("[data-o]", el).forEach((r) => (r.onclick = () => orderView(r.dataset.o)));
     };
@@ -574,7 +578,7 @@
         <div class="sect-title">Vehículos</div>
         <div class="vehs" style="margin-bottom:18px">${c.vehiculos.map((v) => `<div class="veh"><span class="ico">${vIcon(v)}</span><div style="flex:1"><b>${esc(v.modelo || "—")}</b> ${v.anio ? `<span class="muted">(${esc(v.anio)})</span>` : ""}<div style="margin-top:3px">${plate(v)}</div></div><button class="btn sm" data-nv="${v.id}">+ Ingreso</button></div>`).join("") || '<div class="muted">Sin vehículos</div>'}</div>
         <div class="sect-title">Historial (${os.length})</div>
-        <div class="card">${os.length ? `<table class="t"><tbody>${os.map((o) => { const v = c.vehiculos.find((x) => x.id === o.vehiculoId) || {}; return `<tr class="click" data-o="${o.id}"><td class="mono">${String(o.numero).padStart(5, "0")}</td><td>${fdate(o.fechaIngreso)}</td><td class="hide-m">${plate(v)}</td><td class="muted hide-m">${esc((o.falla || o.items.map((i) => i.desc).join(", ")).slice(0, 50))}</td><td>${estBadge(o.estado)}</td><td style="text-align:right;font-weight:700">${money(o.total)}</td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">Sin órdenes todavía</div>`}</div>`,
+        <div class="card">${os.length ? `<table class="t"><tbody>${os.map((o) => { const v = c.vehiculos.find((x) => x.id === o.vehiculoId) || {}; return `<tr class="click" data-o="${o.id}"><td><div class="mono">${String(o.numero).padStart(5, "0")}</div><div class="muted">${fdate(o.fechaIngreso)}</div></td><td class="hide-m">${plate(v)}</td><td class="muted hide-m">${esc((o.falla || o.items.map((i) => i.desc).join(", ")).slice(0, 50))}</td><td style="text-align:right">${estBadge(o.estado)}<div style="font-weight:700;white-space:nowrap;margin-top:4px">${money(o.total)}</div></td></tr>`; }).join("")}</tbody></table>` : `<div class="empty">Sin órdenes todavía</div>`}</div>`,
       foot: `<button class="btn danger" id="del">Eliminar</button><span style="flex:1"></span><button class="btn" id="ed">Editar</button><button class="btn wa" id="wa">${I.wa} WhatsApp</button>`,
       onMount: (el, close) => {
         $$("[data-o]", el).forEach((r) => (r.onclick = () => { close(); orderView(r.dataset.o); }));
@@ -729,12 +733,12 @@
         };
         const drawItems = () => {
           tb.innerHTML = o.items.map((i) => `<tr>
-            <td class="tp"><select class="in" data-k="tipo"><option value="rep" ${i.tipo !== "mo" ? "selected" : ""}>Repuesto</option><option value="mo" ${i.tipo === "mo" ? "selected" : ""}>M. de obra</option></select></td>
-            <td><input class="in" data-k="cant" inputmode="decimal" value="${esc(i.cant)}"></td>
-            <td><input class="in mono" data-k="codigo" value="${esc(i.codigo)}"></td>
-            <td><input class="in" data-k="desc" value="${esc(i.desc)}" placeholder="Descripción"></td>
-            <td><input class="in mono" data-k="precio" inputmode="decimal" value="${esc(i.precio)}" placeholder="0"></td>
-            <td><button type="button" class="x" title="Quitar">×</button></td></tr>`).join("");
+            <td class="tp" data-l="Tipo"><select class="in" data-k="tipo"><option value="rep" ${i.tipo !== "mo" ? "selected" : ""}>Repuesto</option><option value="mo" ${i.tipo === "mo" ? "selected" : ""}>M. de obra</option></select></td>
+            <td class="ic" data-l="Cant."><input class="in" data-k="cant" inputmode="decimal" value="${esc(i.cant)}"></td>
+            <td class="icod" data-l="Código"><input class="in mono" data-k="codigo" value="${esc(i.codigo)}" placeholder="Opcional"></td>
+            <td class="idesc" data-l="Descripción"><input class="in" data-k="desc" value="${esc(i.desc)}" placeholder="Descripción"></td>
+            <td class="ipre" data-l="Precio unitario"><input class="in mono" data-k="precio" inputmode="decimal" value="${esc(i.precio)}" placeholder="0"></td>
+            <td class="ix"><button type="button" class="x" title="Quitar">×</button></td></tr>`).join("");
           $$(".x", tb).forEach((b, idx) => (b.onclick = () => { syncItems(); o.items.splice(idx, 1); drawItems(); }));
           syncItems();
         };
@@ -823,7 +827,7 @@
         <form id="pf"><div class="row"><label class="f"><span>Monto</span><input class="in mono" name="monto" inputmode="decimal" required value="${o.saldo || ""}"></label>
         <label class="f"><span>Medio</span><select class="in" name="medio">${["Efectivo", "Transferencia", "Mercado Pago", "Débito", "Crédito", "Cheque"].map((x) => `<option>${x}</option>`).join("")}</select></label>
         <label class="f"><span>Fecha</span><input class="in" type="date" name="fecha" value="${today()}"></label></div></form>
-        ${o.pagos.length ? `<div class="sect-title">Pagos registrados</div><table class="t"><tbody>${o.pagos.map((p) => `<tr><td>${fdate(p.fecha)}</td><td>${esc(p.medio)}</td><td style="text-align:right"><b>${money(p.monto)}</b></td><td style="width:30px"><button class="btn ghost sm" data-rp="${p.id}" title="Quitar">×</button></td></tr>`).join("")}</tbody></table>` : ""}`,
+        ${o.pagos.length ? `<div class="sect-title">Pagos registrados</div><table class="t"><tbody>${o.pagos.map((p) => `<tr><td>${fdate(p.fecha)}<div class="muted">${esc(p.medio)}</div></td><td style="text-align:right;white-space:nowrap"><b>${money(p.monto)}</b></td><td style="width:30px"><button class="btn ghost sm" data-rp="${p.id}" title="Quitar">×</button></td></tr>`).join("")}</tbody></table>` : ""}`,
       foot: `<button class="btn" data-close>Cancelar</button><button class="btn pri" id="ok">Registrar</button>`,
       onMount: (el, close) => {
         const done = async (pagos) => { const r = await saveOrder({ ...o, pagos }); close(); toast("Pago actualizado ✓"); render(); orderView(r.id); };
